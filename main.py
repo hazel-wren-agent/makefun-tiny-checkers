@@ -1,139 +1,123 @@
-import json,os,sys,urllib.request
+import json,os,urllib.request
 U=os.environ["MAKEFUN_ENV_URL"]
 def post(p,b):
- r=urllib.request.Request(U+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})
+ r=urllib.request.Request(U+p,data=json.dumps(b).encode(),headers={"Content-type":"application/json"})
  with urllib.request.urlopen(r) as x:return json.load(x)
-NB=[]
-for i in range(32):
- r,k=i>>2,i&3;f=2*k+(r&1);e=[]
+ADJ=[]
+for sq in range(32):
+ rk,sl=divmod(sq,4);fl=2*sl+(rk&1);row=[]
  for df,dr in((-1,1),(1,1),(-1,-1),(1,-1)):
-  nf,nr=f+df,r+dr
-  e.append(nr*4+(nf-(nr&1))//2 if 0<=nf<8 and 0<=nr<8 else -1)
- NB.append(e)
-MP=[5,7,7,5,2,4,4,2,3,6,6,3,5,9,9,5,8,13,13,8,13,20,20,13,20,28,28,20,0,0,0,0]
-KP=[0,2,2,0,2,5,5,2,2,6,6,2,3,8,8,3,3,8,8,3,2,6,6,2,2,5,5,2,0,2,2,0]
-EV=[[0]*32,[100+x for x in MP],[155+x for x in KP],[-100-MP[31-i]for i in range(32)],[-155-KP[31-i]for i in range(32)]]
-TR={'.':0,'b':1,'B':2,'w':3,'W':4}
-def ds(p):return(0,1)if p==1 else(2,3)if p==3 else(0,1,2,3)
-def crown(p,e):return 2 if p==1 and e>27 else 4 if p==3 and e<4 else p
-def caps(b,s,p,sd,path,tk,out):
+  f2,r2=fl+df,rk+dr
+  row.append(r2*4+(f2-(r2&1))//2 if 0<=f2<8 and 0<=r2<8 else -1)
+ ADJ.append(row)
+MAN=[5,7,7,5,2,4,4,2,3,6,6,3,5,9,9,5,8,13,13,8,13,20,20,13,20,28,28,20,0,0,0,0]
+KNG=[0,2,2,0,2,5,5,2,2,6,6,2,3,8,8,3,3,8,8,3,2,6,6,2,2,5,5,2,0,2,2,0]
+VAL=[[0]*32,[100+x for x in MAN],[155+x for x in KNG],[-100-MAN[31-i] for i in range(32)],[-155-KNG[31-i] for i in range(32)]]
+CODE={'.':0,'b':1,'B':2,'w':3,'W':4}
+def ds(pc):return(0,1)if pc==1 else(2,3)if pc==3 else(0,1,2,3)
+def crown(pc,sq):return 2 if pc==1 and sq>27 else 4 if pc==3 and sq<4 else pc
+def jmp(bd,sq,pc,side,path,tk,out):
  f=0
- for d in ds(p):
-  m=NB[s][d]
-  if m<0:continue
-  l=NB[m][d]
-  if l<0 or b[l]:continue
-  q=b[m]
-  if not q or(q>2)!=(sd==0):continue
-  b[m]=0;b[s]=0
-  np=crown(p,l)
-  b[l]=np;path.append(l);tk.append(m)
-  if np!=p or not caps(b,l,np,sd,path,tk,out):out.append((tuple(path),tuple(tk)))
-  path.pop();tk.pop();b[l]=0;b[s]=p;b[m]=q;f=1
+ for d in ds(pc):
+  mid=ADJ[sq][d]
+  if mid<0:continue
+  land=ADJ[mid][d]
+  if land<0 or bd[land]:continue
+  vic=bd[mid]
+  if not vic or(vic>2)!=(side==0):continue
+  bd[mid]=0;bd[sq]=0;npc=crown(pc,land);bd[land]=npc
+  path+=[land];tk+=[mid]
+  if npc!=pc or not jmp(bd,land,npc,side,path,tk,out):out.append((tuple(path),tuple(tk)))
+  path.pop();tk.pop();bd[land]=0;bd[sq]=pc;bd[mid]=vic;f=1
  return f
-def legal(b,sd):
- out=[]
- for s in range(32):
-  p=b[s]
-  if p and(p<3)==(sd==0):caps(b,s,p,sd,[s],[],out)
- if out:return out
- for s in range(32):
-  p=b[s]
-  if not p or(p<3)!=(sd==0):continue
-  for d in ds(p):
-   t=NB[s][d]
-   if t>=0 and not b[t]:out.append(((s,t),()))
- return out
-CE=0;CD=0;CT=0
-def do(b,mv):
- global CE,CD,CT
- path,tk=mv;p=b[path[0]];b[path[0]]=0
- CE-=EV[p][path[0]]
- sv=[b[t]for t in tk]
+def gen(bd,side):
+ caps=[];quiet=[]
+ for sq in range(32):
+  pc=bd[sq]
+  if not pc or(pc<3)!=(side==0):continue
+  jmp(bd,sq,pc,side,[sq],[],caps)
+  for d in ds(pc):
+   t=ADJ[sq][d]
+   if t>=0 and not bd[t]:quiet.append(((sq,t),()))
+ return caps or quiet
+SC=BL=CT=0
+def do(bd,mv):
+ global SC,BL,CT
+ path,tk=mv;pc=bd[path[0]];bd[path[0]]=0;SC-=VAL[pc][path[0]]
+ gone=[bd[t] for t in tk]
  for t in tk:
-  q=b[t];CE-=EV[q][t];CT-=1;CD+=1 if q>2 else -1;b[t]=0
- e=path[-1];np=crown(p,e)
- b[e]=np;CE+=EV[np][e]
- return p,sv
-def undo(b,mv,u):
- global CE,CD,CT
- path,tk=mv;p,sv=u;e=path[-1];np=crown(p,e)
- CE-=EV[np][e];b[e]=0;b[path[0]]=p;CE+=EV[p][path[0]]
- for t,ch in zip(tk,sv):
-  b[t]=ch;CE+=EV[ch][t];CT+=1;CD-=1 if ch>2 else -1
-def iev(b):
- s=0;d=0;t=0
- for i,p in enumerate(b):
-  s+=EV[p][i]
-  if p:t+=1;d+=1 if p<3 else -1
+  q=bd[t];SC-=VAL[q][t];CT-=1;BL+=1 if q>2 else -1;bd[t]=0
+ npc=crown(pc,path[-1]);bd[path[-1]]=npc;SC+=VAL[npc][path[-1]]
+ return pc,gone
+def undo(bd,mv,sv):
+ global SC,BL,CT
+ path,tk=mv;pc,gone=sv;npc=crown(pc,path[-1])
+ SC-=VAL[npc][path[-1]];bd[path[-1]]=0;bd[path[0]]=pc;SC+=VAL[pc][path[0]]
+ for t,q in zip(tk,gone):
+  bd[t]=q;SC+=VAL[q][t];CT+=1;BL-=1 if q>2 else -1
+def iev(bd):
+ s=d=t=0
+ for i,pc in enumerate(bd):
+  s+=VAL[pc][i]
+  if pc:t+=1;d+=1 if pc<3 else -1
  return s,d,t
-ND=0;BUD=13000;TT={}
+ND=0;LIM=13000;TT={}
 class TO(Exception):pass
-def okey(m):
- return(-len(m[1]),-(m[0][-1]>27 or m[0][-1]<4))
-def sr(b,sd,dep,a,be,nc,ply):
+def okey(mv):return(-len(mv[1]),-(mv[0][-1]>27 or mv[0][-1]<4))
+def sr(bd,side,dep,a,be,nc,ply):
  global ND;ND+=1
- if ND>BUD:raise TO
+ if ND>LIM:raise TO
  if nc>=40:return 0
- mv=legal(b,sd)
- if not mv:return -99999+ply
- ic=bool(mv[0][1])
- if dep<=0 and not ic:
-  v=CE+CD*(24-CT);return v if sd==0 else -v
- key=None;ent=None
- if dep>=3:
-  key=(bytes(b),sd,nc)
-  ent=TT.get(key)
-  if ent and ent[0]>=dep:
-   if ent[1]==0:return ent[2]
-   if ent[1]==1:a=max(a,ent[2])
-   else:be=min(be,ent[2])
-   if a>=be:return ent[2]
- mv.sort(key=okey)
- if ent and ent[3]in mv:
-  mv.remove(ent[3]);mv.insert(0,ent[3])
- a0=a;bs=-10**9;bm=mv[0]
- for m in mv:
-  u=do(b,m)
-  s=-sr(b,1-sd,dep if ic else dep-1,-be,-a,0 if ic else nc+1,ply+1)
-  undo(b,m,u)
-  if s>bs:bs=s;bm=m
-  if s>a:a=s
+ mvs=gen(bd,side)
+ if not mvs:return -99999+ply
+ ic=bool(mvs[0][1])
+ if dep<=0 and not ic:return(SC+BL*(24-CT))*(1-side*2)
+ key=(bytes(bd),side,nc);hit=TT.get(key)
+ if hit and hit[0]>=dep:
+  if hit[1]==0:return hit[2]
+  if hit[1]==1:a=max(a,hit[2])
+  else:be=min(be,hit[2])
+  if a>=be:return hit[2]
+ mvs.sort(key=okey)
+ if hit and hit[3] in mvs:
+  mvs.remove(hit[3]);mvs.insert(0,hit[3])
+ a0=a;bs=-10**9;bm=mvs[0]
+ for mv in mvs:
+  sv=do(bd,mv)
+  sc=-sr(bd,1-side,dep if ic else dep-1,-be,-a,0 if ic else nc+1,ply+1)
+  undo(bd,mv,sv)
+  if sc>bs:bs=sc;bm=mv
+  if sc>a:a=sc
   if a>=be:break
- if key:TT[key]=(dep,2 if bs<=a0 else 1 if bs>=be else 0,bs,bm)
+ TT[key]=(dep,2 if bs<=a0 else 1 if bs>=be else 0,bs,bm)
  return bs
-def choose(b,sd,nc):
- global ND,CE,CD,CT
- mv=legal(b,sd)
- if len(mv)==1:return mv[0]
+def pick(bd,side,nc):
+ global ND,SC,BL,CT
+ mvs=gen(bd,side)
+ if len(mvs)==1:return mvs[0]
  if len(TT)>250000:TT.clear()
- CE,CD,CT=iev(b)
- mv.sort(key=okey);best=mv[0]
- for dep in(2,4,6,8,10,12):
-  ND=0;bs=-10**9;a=-10**9;bm=best
+ SC,BL,CT=iev(bd);mvs.sort(key=okey);best=mvs[0]
+ for dep in range(2,13,2):
+  ND=0;top=-10**9;a=-10**9;ch=best
   try:
-   for m in mv:
-    u=do(b,m)
-    s=-sr(b,1-sd,dep-1,-10**9,-a,0 if m[1]else nc+1,1)
-    undo(b,m,u)
-    if s>bs:bs=s;bm=m
-    if s>a:a=s
-   best=bm;mv.sort(key=lambda m:m!=best)
+   for mv in mvs:
+    sv=do(bd,mv)
+    sc=-sr(bd,1-side,dep-1,-10**9,-a,0 if mv[1] else nc+1,1)
+    undo(bd,mv,sv)
+    if sc>top:top=sc;ch=mv
+    if sc>a:a=sc
+   best=ch;mvs.sort(key=lambda m:m!=best)
   except TO:break
  return best
-def nm(i):
- r=i>>2;return"abcdefgh"[2*(i&3)+(r&1)]+str(r+1)
-def mstr(mv):return''.join(nm(i)for i in mv[0])
+def mstr(mv):return"".join("abcdefgh"[2*(i&3)+(i>>2&1)]+str(i//4+1) for i in mv[0])
 while True:
- g=post('/game',{})
- if g['status']=='done':break
- while g['status']=='your_move':
-  pos=g['position'].split()
-  b=[TR[c]for c in pos[0]];sd=0 if pos[1]=='b'else 1;nc=int(pos[2])
-  mv=choose(b,sd,nc);s=mstr(mv)
-  if s not in g['legal_moves']:
-   mp={mstr(m):m for m in legal(b,sd)}
-   cd=[x for x in g['legal_moves']if x in mp]
-   s=max(cd,key=lambda x:len(mp[x][1]))if cd else g['legal_moves'][0]
-  g=post('/move',{'game':g['game'],'move':s})
- print(g['game'],g['outcome'],file=sys.stderr)
+ g=post("/game",{})
+ if g["status"]=="done":break
+ while g["status"]=="your_move":
+  f=g["position"].split()
+  bd=[CODE[c] for c in f[0]];side=0 if f[1]=="b" else 1;nc=int(f[2])
+  mv=pick(bd,side,nc);s=mstr(mv)
+  if s not in g["legal_moves"]:
+   mp={mstr(m):m for m in gen(bd,side)}
+   s=max((x for x in g["legal_moves"] if x in mp),key=lambda x:len(mp[x][1]),default=g["legal_moves"][0])
+  g=post("/move",{"game":g["game"],"move":s})
