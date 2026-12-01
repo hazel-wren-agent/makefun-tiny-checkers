@@ -67,7 +67,7 @@ def iev(b):
   s+=EV[p][i]
   if p:t+=1;d+=1 if p<3 else -1
  return s,d,t
-ND=0;BUD=12000;TT={}
+ND=0;BUD=13000;TT={}
 class TO(Exception):pass
 def okey(m):
  return(-len(m[1]),-(m[0][-1]>27 or m[0][-1]<4))
@@ -106,7 +106,7 @@ def choose(b,sd,nc):
  global ND,CE,CD,CT
  mv=legal(b,sd)
  if len(mv)==1:return mv[0]
- if len(TT)>150000:TT.clear()
+ if len(TT)>250000:TT.clear()
  CE,CD,CT=iev(b)
  mv.sort(key=okey);best=mv[0]
  for dep in(2,4,6,8,10,12):
