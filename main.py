@@ -95,9 +95,9 @@ def pick(bd,side,nc):
  global ND,SC,BL,CT
  mvs=gen(bd,side)
  if len(mvs)==1:return mvs[0]
- if len(TT)>250000:TT.clear()
+ if len(TT)>500000:TT.clear()
  SC,BL,CT=iev(bd);mvs.sort(key=okey);best=mvs[0]
- for dep in range(2,13,2):
+ for dep in range(2,15,2):
   ND=0;top=-10**9;a=-10**9;ch=best
   try:
    for mv in mvs:
